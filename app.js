@@ -136,8 +136,15 @@ let haveHeading = false;
 
 // Raw compass heading is noisy and wraps at 0/360, so we keep a circularly
 // smoothed version (via its unit-vector components) rather than the raw value.
+// rawVX/rawVY is the latest sensor sample, updated only when a sensor event
+// fires (which on iOS Safari can be sparse/irregular). smoothVX/smoothVY is
+// eased toward it EVERY animation frame (in tick, using real elapsed time),
+// not just when a new sample arrives - otherwise the needle sits frozen
+// between sparse sensor events and then jumps to catch up, which is exactly
+// the "lags, then snaps" feel.
+let rawVX = 1, rawVY = 0;
 let smoothVX = 1, smoothVY = 0;   // smoothed heading as a unit vector
-const HEADING_SMOOTHING = 0.3;  // lower = smoother/laggier, higher = snappier/noisier
+const HEADING_SMOOTHING_TAU_MS = 120; // lower = snappier/noisier, higher = smoother/laggier
 
 // The on-screen rotation is tracked as a continuous (unwrapped) angle so the
 // needle always animates the short way around, never spinning 350+ degrees.
@@ -189,9 +196,21 @@ let tweenStartRotation = 0;
 let tweenStartTime = 0;
 let tweening = false;
 
+let lastTickTime = null;
+
 function tick() {
   rafId = requestAnimationFrame(tick);
   const now = performance.now();
+
+  // Ease the displayed heading toward the latest raw sensor sample every
+  // frame, using real elapsed time - not just when a new sample arrives.
+  const dt = lastTickTime === null ? 16 : Math.min(now - lastTickTime, 100);
+  lastTickTime = now;
+  if (haveHeading) {
+    const alpha = 1 - Math.exp(-dt / HEADING_SMOOTHING_TAU_MS);
+    smoothVX += (rawVX - smoothVX) * alpha;
+    smoothVY += (rawVY - smoothVY) * alpha;
+  }
 
   const heading = haveHeading ? smoothedHeadingDeg() : 0;
 
@@ -317,12 +336,10 @@ function handleOrientation(e) {
   if (isAbsolute) usingAbsoluteHeading = true;
 
   const rad = toRad(heading);
-  const vx = Math.cos(rad), vy = Math.sin(rad);
+  rawVX = Math.cos(rad);
+  rawVY = Math.sin(rad);
   if (!haveHeading) {
-    smoothVX = vx; smoothVY = vy;
-  } else {
-    smoothVX += (vx - smoothVX) * HEADING_SMOOTHING;
-    smoothVY += (vy - smoothVY) * HEADING_SMOOTHING;
+    smoothVX = rawVX; smoothVY = rawVY;
   }
   haveHeading = true;
 }
