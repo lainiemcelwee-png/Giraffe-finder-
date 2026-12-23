@@ -6,10 +6,10 @@
 <meta name="theme-color" content="#3a2812" />
 <meta name="apple-mobile-web-app-capable" content="yes" />
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
-<meta name="apple-mobile-web-app-title" content="Giraffe Finder" />
+<meta name="apple-mobile-web-app-title" content="Giraffe Locator" />
 <link rel="manifest" href="manifest.json" />
 <link rel="apple-touch-icon" href="icon-192.png" />
-<title>Giraffe Finder</title>
+<title>Giraffe Locator</title>
 <style>
   :root {
     --bg: #3a2812;
@@ -17,6 +17,7 @@
     --ink: #2b1d0c;
     --amber: #f2a621;
     --amber-dim: #8a5c14;
+    --spot: #a9712f;
     --ok: #4caf7d;
     --warn: #d98c2b;
   }
@@ -37,21 +38,28 @@
     flex-direction: column;
     align-items: center;
     justify-content: space-between;
-    padding: env(safe-area-inset-top,16px) 16px env(safe-area-inset-bottom,16px);
+    padding: env(safe-area-inset-top,16px) 10px env(safe-area-inset-bottom,16px);
   }
-  header {
+
+  /* Shared "sign" look: sharp corners, solid fill, cream-then-brown double
+     border, instead of the soft rounded/translucent look. */
+  .sign {
+    border-radius: 0;
+    border: 3px solid var(--cream);
+    box-shadow: 0 0 0 3px var(--ink);
+  }
+
+  header.sign {
     text-align: center;
-    padding: 10px 18px 8px;
-    margin-top: 6px;
-    background: rgba(26, 18, 8, 0.6);
-    border-radius: 16px;
-    backdrop-filter: blur(4px);
+    padding: 10px 24px 12px;
+    margin-top: 10px;
+    background: var(--ink);
   }
   header h1 {
-    font-size: 15px;
-    letter-spacing: 0.14em;
+    font-size: 30px;
+    letter-spacing: 0.12em;
     text-transform: uppercase;
-    color: var(--amber-dim);
+    color: var(--amber);
     margin: 0;
     font-weight: 700;
   }
@@ -64,8 +72,8 @@
 
   #compass-wrap {
     position: relative;
-    width: min(82vw, 380px);
-    height: min(82vw, 380px);
+    width: min(96vw, 460px);
+    height: min(96vw, 460px);
     display: flex;
     align-items: center;
     justify-content: center;
@@ -74,30 +82,27 @@
     width: 100%;
     height: 100%;
   }
-  #needle, #dial, #giraffe-body {
+  #needle, #dial {
     will-change: transform;
   }
-  #needle, #giraffe-body {
+  #needle {
     position: absolute;
     top: 0; left: 0;
     width: 100%; height: 100%;
   }
-  #giraffe-body { pointer-events: none; }
-  #giraffeBodyShape {
-    opacity: 0;
-    transition: opacity 0.3s ease;
+  #deviation-overlay {
+    position: absolute;
+    top: 0; left: 0;
+    width: 100%; height: 100%;
+    pointer-events: none;
   }
-  #giraffeBodyShape.aligned { opacity: 1; }
 
-  #result {
+  #result.sign {
     width: 100%;
-    max-width: 420px;
+    max-width: 440px;
     text-align: center;
     padding: 18px 20px 22px;
-    background: rgba(26, 18, 8, 0.72);
-    border: 1px solid rgba(247, 239, 221, 0.15);
-    border-radius: 20px;
-    backdrop-filter: blur(6px);
+    background: var(--ink);
   }
   #zoo-name {
     font-size: 22px;
@@ -121,26 +126,22 @@
   #permission-btn, #nearest-btn {
     margin-top: 14px;
     padding: 12px 22px;
-    border-radius: 999px;
     font-size: 15px;
     font-weight: 700;
     font-family: inherit;
     cursor: pointer;
   }
   #permission-btn {
-    border: none;
     background: var(--amber);
     color: #1a1208;
   }
   #nearest-btn {
-    border: 2px solid var(--amber-dim);
-    background: transparent;
+    background: var(--bg);
     color: var(--cream);
   }
   #nearest-btn.active {
     background: var(--amber);
     color: #1a1208;
-    border-color: var(--amber);
   }
   #permission-btn:active, #nearest-btn:active { transform: scale(0.97); }
   .hidden { display: none !important; }
@@ -155,20 +156,20 @@
 </head>
 <body>
 <div id="app">
-  <header>
-    <h1>🦒 Giraffe Finder</h1>
+  <header class="sign">
+    <h1>Giraffe Locator</h1>
     <div id="status">Locating you…</div>
   </header>
 
   <div id="compass-wrap">
     <svg id="rose" viewBox="0 0 300 300">
-      <circle cx="150" cy="150" r="110" fill="#ffffff" stroke="#2b1d0c" stroke-width="4"/>
-      <circle cx="150" cy="150" r="92" fill="none" stroke="#c9a46a" stroke-width="1.5"/>
+      <circle cx="150" cy="150" r="110" fill="#a9712f" stroke="#2b1d0c" stroke-width="4"/>
+      <circle cx="150" cy="150" r="92" fill="none" stroke="#f2a621" stroke-width="1.5"/>
       <!-- dial: tick marks + heading numbers, rotated to always show true
            north correctly as you turn (like a real HSI compass card),
            instead of being painted on as a static background. Ticks run
-           past the white face's edge so they visibly cut across onto the
-           giraffe-print background behind it. -->
+           a little past the dial's edge so they visibly cut across onto
+           the giraffe-print background behind it. -->
       <g id="dial">
         <g id="ticks" stroke="#2b1d0c"></g>
         <g id="labels" fill="#2b1d0c" font-family="'Times New Roman', Times, serif" font-weight="700" text-anchor="middle"></g>
@@ -179,47 +180,29 @@
       <polygon points="150,4 136,30 164,30" fill="#d94f2b"/>
     </svg>
     <svg id="needle" viewBox="0 0 300 300">
-      <!-- Scanning-mode indicator: a slim aviation-style bearing pointer
-           pointing at whichever zoo is currently selected. -->
+      <!-- Slim bearing-pointer needle, kept entirely inside the dial face
+           (not reaching out to the lubber line above) - the degrees-off
+           readout at center is what you line up against zero, the needle
+           itself is just the visual "which way" indicator. -->
       <g id="bearingArrow">
-        <polygon points="150,22 160,92 140,92" fill="#d94f2b"/>
-        <rect x="145" y="92" width="10" height="130" fill="#d94f2b"/>
-        <polygon points="150,246 163,272 150,260 137,272" fill="none" stroke="#d94f2b" stroke-width="5" stroke-linejoin="round"/>
-      </g>
-      <!-- "Nearest Giraffe" mode indicator: a giraffe neck that swings to
-           point at the nearest zoo's true bearing. When you're lined up
-           with it, a full giraffe body fades in underneath (see
-           #giraffe-body, which is a separate, non-rotating overlay). -->
-      <g id="giraffeNeck" style="display:none;">
-        <path d="M140,150 C136,120 140,90 146,55 C148,45 152,45 154,55 C160,90 164,120 160,150 Z" fill="#a9712f" stroke="#2b1d0c" stroke-width="2"/>
-        <ellipse cx="150" cy="46" rx="14" ry="12" fill="#a9712f" stroke="#2b1d0c" stroke-width="2"/>
-        <circle cx="143" cy="32" r="4" fill="#a9712f" stroke="#2b1d0c" stroke-width="2"/>
-        <circle cx="157" cy="32" r="4" fill="#a9712f" stroke="#2b1d0c" stroke-width="2"/>
-        <circle cx="146" cy="78" r="6" fill="#8a5c14"/>
-        <circle cx="155" cy="104" r="7" fill="#8a5c14"/>
-        <circle cx="145" cy="130" r="6" fill="#8a5c14"/>
+        <polygon points="150,58 159,100 141,100" fill="#d94f2b"/>
+        <rect x="146" y="100" width="8" height="90" fill="#d94f2b"/>
+        <polygon points="150,210 161,232 150,222 139,232" fill="none" stroke="#d94f2b" stroke-width="4" stroke-linejoin="round"/>
       </g>
       <circle cx="150" cy="150" r="8" fill="#2b1d0c"/>
       <circle cx="150" cy="150" r="3.5" fill="#f2a621"/>
     </svg>
-    <svg id="giraffe-body" viewBox="0 0 300 300">
-      <!-- Fixed (non-rotating) giraffe body - the "you are here" reference,
-           like the little airplane symbol on a real HSI. Only shown while
-           in Nearest Giraffe mode and well-aligned with the neck above. -->
-      <g id="giraffeBodyShape">
-        <ellipse cx="150" cy="186" rx="30" ry="20" fill="#a9712f" stroke="#2b1d0c" stroke-width="2"/>
-        <rect x="128" y="196" width="8" height="34" rx="3" fill="#a9712f" stroke="#2b1d0c" stroke-width="1.5"/>
-        <rect x="142" y="199" width="8" height="34" rx="3" fill="#a9712f" stroke="#2b1d0c" stroke-width="1.5"/>
-        <rect x="156" y="199" width="8" height="34" rx="3" fill="#a9712f" stroke="#2b1d0c" stroke-width="1.5"/>
-        <rect x="170" y="196" width="8" height="34" rx="3" fill="#a9712f" stroke="#2b1d0c" stroke-width="1.5"/>
-        <path d="M178,184 C188,188 190,200 184,208" stroke="#2b1d0c" stroke-width="3" fill="none"/>
-        <circle cx="160" cy="182" r="5" fill="#8a5c14"/>
-        <circle cx="140" cy="188" r="4" fill="#8a5c14"/>
-      </g>
+    <svg id="deviation-overlay" viewBox="0 0 300 300">
+      <!-- How many degrees off the current bearing you are right now - the
+           same number the needle's own angle represents, just shown as
+           text too, since there's no course-deviation bar to read it from
+           on foot. 0 means dead-on; positive means turn right, negative
+           means turn left. -->
+      <text id="deviation-text" x="150" y="140" font-size="19" font-weight="700" text-anchor="middle" fill="#2b1d0c">0°</text>
     </svg>
   </div>
 
-  <div id="result">
+  <div id="result" class="sign">
     <p id="zoo-name">Finding the nearest giraffes…</p>
     <div id="zoo-meta"></div>
     <div id="overall-meta"></div>

@@ -100,16 +100,14 @@ const ticksG = document.getElementById("ticks");
 const labelsG = document.getElementById("labels");
 const dialEl = document.getElementById("dial");
 const nearestBtn = document.getElementById("nearest-btn");
-const bearingArrowG = document.getElementById("bearingArrow");
-const giraffeNeckG = document.getElementById("giraffeNeck");
-const giraffeBodyShapeG = document.getElementById("giraffeBodyShape");
+const deviationText = document.getElementById("deviation-text");
 
 /* ---------- Draw static compass ticks/labels ---------- */
 (function drawTicks() {
   // The dial face is a smaller white disc (r=110) than the tick ring (out to
   // r=138), so the ticks visibly run past its edge onto the giraffe-print
   // background behind it, instead of stopping flush at the rim.
-  const cx = 150, cy = 150, rOuter = 138, rInnerMajor = 88, rInnerMinor = 102;
+  const cx = 150, cy = 150, rOuter = 122, rInnerMajor = 92, rInnerMinor = 104;
   let ticksHtml = "";
   for (let deg = 0; deg < 360; deg += 10) {
     const major = deg % 30 === 0;
@@ -170,18 +168,13 @@ let rafId = null;
 // per-direction as you turn (one assigned site per 22.5-degree sector,
 // above). On, it ignores sectors entirely and always targets the single
 // overall-nearest site, with no sector jumps - just a direct, continuously
-// tracked bearing, shown as a giraffe neck that swings to point at it
-// instead of the scanning mode's arrow.
+// tracked bearing, using the same needle.
 let singleTargetMode = false;
 let nearestOverall = null; // recomputed whenever allSites updates
-const ALIGN_THRESHOLD_DEG = 6; // how close to dead-on before the full giraffe body appears
 
 nearestBtn.addEventListener("click", () => {
   singleTargetMode = !singleTargetMode;
   nearestBtn.classList.toggle("active", singleTargetMode);
-  bearingArrowG.style.display = singleTargetMode ? "none" : "";
-  giraffeNeckG.style.display = singleTargetMode ? "" : "none";
-  if (!singleTargetMode) giraffeBodyShapeG.classList.remove("aligned");
   // Dropping back into scanning mode should re-settle into whichever sector
   // actually matches the current heading, not wherever it was last.
   currentSectorIdx = null;
@@ -202,7 +195,7 @@ function renderResult() {
   if (allSites.length) {
     const overall = overallNearest(allSites);
     if (overall.site === selected.site) {
-      overallMetaEl.textContent = "This is the closest confirmed giraffes to you overall.";
+      overallMetaEl.textContent = "Closest Giraffes Relative to Your Current Location";
     } else {
       const om = overall.distance < 10 ? overall.distance.toFixed(1) : Math.round(overall.distance);
       overallMetaEl.textContent = `Closest overall: ${overall.site.name} (${om} mi)`;
@@ -311,9 +304,14 @@ function tick() {
   }
 
   needleEl.style.transform = `rotate(${displayRotation}deg)`;
-  if (singleTargetMode) {
-    giraffeBodyShapeG.classList.toggle("aligned", Math.abs(targetRotation) <= ALIGN_THRESHOLD_DEG);
-  }
+
+  // Numeric read on how far off the current bearing you are - the same
+  // value the needle's own angle represents, just shown as degrees since
+  // there's no CDI deviation bar to read it from on foot. 0 = dead-on,
+  // positive = turn right, negative = turn left.
+  const devNorm = ((displayRotation % 360) + 540) % 360 - 180;
+  const devRounded = Math.round(devNorm);
+  deviationText.textContent = devRounded > 0 ? `+${devRounded}°` : `${devRounded}°`;
   // The dial (N/E/S/W ring) rotates opposite the heading, continuously and
   // smoothly (no sector logic here) - like a real compass card, so "N"
   // always shows where true north actually is. The needle's rotation above
