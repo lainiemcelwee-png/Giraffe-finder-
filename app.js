@@ -100,6 +100,7 @@ const ticksG = document.getElementById("ticks");
 const labelsG = document.getElementById("labels");
 const debugBox = document.getElementById("debug-box");
 const debugBox2 = document.getElementById("debug-box2");
+const debugBox3 = document.getElementById("debug-box3");
 
 /* ---------- Draw static compass ticks/labels ---------- */
 (function drawTicks() {
@@ -232,6 +233,14 @@ function tick() {
     const idx = currentSectorIdx;
     const candidate = sectorSites[idx];
     if (candidate && (!selected || candidate.site !== selected.site)) {
+      const prevName = selected ? selected.site.name : "none";
+      const prevBearing = selected ? selected.bearing.toFixed(1) : "n/a";
+      const prevDisplay = displayRotation.toFixed(1);
+      debugBox3.textContent =
+        `SWITCH @ ${(now / 1000).toFixed(1)}s: ${prevName} (bearing=${prevBearing}) -> ` +
+        `${candidate.site.name} (bearing=${candidate.bearing.toFixed(1)}) | ` +
+        `heading=${heading.toFixed(1)} sector ${currentSectorIdx} | ` +
+        `displayRotation before=${prevDisplay}`;
       tweenStartRotation = displayRotation;
       tweenStartTime = now;
       tweening = true;
