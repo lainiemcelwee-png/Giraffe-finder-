@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8" />
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, user-scalable=no" />
-<meta name="theme-color" content="#1a1208" />
+<meta name="theme-color" content="#3a2812" />
 <meta name="apple-mobile-web-app-capable" content="yes" />
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
 <meta name="apple-mobile-web-app-title" content="Giraffe Finder" />
@@ -12,7 +12,7 @@
 <title>Giraffe Finder</title>
 <style>
   :root {
-    --bg: #1a1208;
+    --bg: #3a2812;
     --cream: #f7efdd;
     --ink: #2b1d0c;
     --amber: #f2a621;
@@ -23,9 +23,11 @@
   * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
   html, body {
     margin: 0; padding: 0; height: 100%;
-    background: radial-gradient(ellipse at center, #26190b 0%, #140d05 100%);
+    background-color: var(--bg);
+    background-image: url("giraffe-bg.svg");
+    background-repeat: repeat;
     color: var(--cream);
-    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+    font-family: "Times New Roman", Times, serif;
     overscroll-behavior: none;
     user-select: none;
   }
@@ -35,11 +37,15 @@
     flex-direction: column;
     align-items: center;
     justify-content: space-between;
-    padding: env(safe-area-inset-top,16px) 16px calc(env(safe-area-inset-bottom,16px) + 70px);
+    padding: env(safe-area-inset-top,16px) 16px env(safe-area-inset-bottom,16px);
   }
   header {
     text-align: center;
-    padding-top: 8px;
+    padding: 10px 18px 8px;
+    margin-top: 6px;
+    background: rgba(26, 18, 8, 0.6);
+    border-radius: 16px;
+    backdrop-filter: blur(4px);
   }
   header h1 {
     font-size: 15px;
@@ -51,7 +57,7 @@
   }
   #status {
     font-size: 12px;
-    color: #a9926e;
+    color: #cbb997;
     margin-top: 4px;
     min-height: 16px;
   }
@@ -68,22 +74,28 @@
     width: 100%;
     height: 100%;
   }
-  #needle, #dial {
+  #needle, #dial, #giraffe-body {
     will-change: transform;
   }
-  #needle {
+  #needle, #giraffe-body {
     position: absolute;
     top: 0; left: 0;
     width: 100%; height: 100%;
   }
+  #giraffe-body { pointer-events: none; }
+  #giraffeBodyShape {
+    opacity: 0;
+    transition: opacity 0.3s ease;
+  }
+  #giraffeBodyShape.aligned { opacity: 1; }
 
   #result {
     width: 100%;
     max-width: 420px;
     text-align: center;
     padding: 18px 20px 22px;
-    background: rgba(247, 239, 221, 0.06);
-    border: 1px solid rgba(247, 239, 221, 0.12);
+    background: rgba(26, 18, 8, 0.72);
+    border: 1px solid rgba(247, 239, 221, 0.15);
     border-radius: 20px;
     backdrop-filter: blur(6px);
   }
@@ -103,21 +115,34 @@
   #zoo-meta .sep { color: var(--amber-dim); margin: 0 6px; }
   #overall-meta {
     font-size: 12px;
-    color: #a9926e;
+    color: #cbb997;
     margin-top: 6px;
   }
-  #permission-btn {
+  #permission-btn, #nearest-btn {
     margin-top: 14px;
     padding: 12px 22px;
     border-radius: 999px;
+    font-size: 15px;
+    font-weight: 700;
+    font-family: inherit;
+    cursor: pointer;
+  }
+  #permission-btn {
     border: none;
     background: var(--amber);
     color: #1a1208;
-    font-size: 15px;
-    font-weight: 700;
-    cursor: pointer;
   }
-  #permission-btn:active { transform: scale(0.97); }
+  #nearest-btn {
+    border: 2px solid var(--amber-dim);
+    background: transparent;
+    color: var(--cream);
+  }
+  #nearest-btn.active {
+    background: var(--amber);
+    color: #1a1208;
+    border-color: var(--amber);
+  }
+  #permission-btn:active, #nearest-btn:active { transform: scale(0.97); }
   .hidden { display: none !important; }
 
   #error-box {
@@ -137,42 +162,60 @@
 
   <div id="compass-wrap">
     <svg id="rose" viewBox="0 0 300 300">
-      <defs>
-        <!-- Giraffe-print texture for the dial face: blotchy patches with
-             thin cream gaps between them, like reticulated giraffe skin. -->
-        <pattern id="giraffePattern" width="90" height="90" patternUnits="userSpaceOnUse" patternTransform="rotate(6)">
-          <rect width="90" height="90" fill="#f7efdd"/>
-          <path d="M18,6 C28,2 38,10 34,20 C42,24 40,36 30,38 C34,46 22,52 14,44 C4,48 -2,36 4,28 C-2,18 8,8 18,6 Z" fill="#a9712f" stroke="#f7efdd" stroke-width="3"/>
-          <path d="M70,10 C82,8 90,18 82,26 C90,32 84,44 72,42 C76,50 64,54 58,46 C50,48 46,38 52,30 C46,22 56,12 64,14 C66,10 70,10 70,10 Z" fill="#8a5c14" stroke="#f7efdd" stroke-width="3"/>
-          <path d="M14,62 C24,58 34,66 30,74 C38,78 34,88 24,88 C26,96 14,98 8,90 C0,92 -4,82 2,76 C-4,66 6,60 14,62 Z" fill="#8a5c14" stroke="#f7efdd" stroke-width="3"/>
-          <path d="M66,60 C76,56 86,64 82,72 C90,76 86,88 76,88 C78,96 66,98 60,90 C52,92 48,82 54,76 C48,66 58,58 66,60 Z" fill="#a9712f" stroke="#f7efdd" stroke-width="3"/>
-          <path d="M42,36 C50,32 58,38 56,46 C62,50 58,58 50,58 C52,64 42,68 36,62 C30,64 26,56 32,50 C26,42 34,36 42,36 Z" fill="#8a5c14" stroke="#f7efdd" stroke-width="3"/>
-        </pattern>
-      </defs>
-      <circle cx="150" cy="150" r="142" fill="url(#giraffePattern)" stroke="#2b1d0c" stroke-width="4"/>
-      <circle cx="150" cy="150" r="118" fill="none" stroke="#c9a46a" stroke-width="1.5"/>
-      <!-- dial: tick marks + cardinal labels, rotated to always show true north
-           correctly as you turn (like a real compass card), instead of being
-           painted on as a static background. -->
+      <circle cx="150" cy="150" r="110" fill="#ffffff" stroke="#2b1d0c" stroke-width="4"/>
+      <circle cx="150" cy="150" r="92" fill="none" stroke="#c9a46a" stroke-width="1.5"/>
+      <!-- dial: tick marks + heading numbers, rotated to always show true
+           north correctly as you turn (like a real HSI compass card),
+           instead of being painted on as a static background. Ticks run
+           past the white face's edge so they visibly cut across onto the
+           giraffe-print background behind it. -->
       <g id="dial">
         <g id="ticks" stroke="#2b1d0c"></g>
-        <g id="labels" fill="#2b1d0c" font-family="-apple-system,Helvetica,sans-serif" font-weight="700" text-anchor="middle"></g>
+        <g id="labels" fill="#2b1d0c" font-family="'Times New Roman', Times, serif" font-weight="700" text-anchor="middle"></g>
       </g>
       <!-- Fixed heading index ("lubber line"): stays put at the top while the
            dial above rotates underneath it, showing your current heading -
            exactly like the fixed index triangle on a real HSI/compass card. -->
-      <polygon points="150,10 138,34 162,34" fill="#d94f2b"/>
+      <polygon points="150,4 136,30 164,30" fill="#d94f2b"/>
     </svg>
     <svg id="needle" viewBox="0 0 300 300">
-      <!-- Slim aviation-style bearing pointer (like an RMI/HSI needle):
-           a sharp arrowhead pointing at the target's true bearing on the
-           rotating dial, a thin shaft back to center, and an open diamond
-           tail - rather than a fat compass-dart shape. -->
-      <polygon points="150,22 160,92 140,92" fill="#d94f2b"/>
-      <rect x="145" y="92" width="10" height="130" fill="#d94f2b"/>
-      <polygon points="150,246 163,272 150,260 137,272" fill="none" stroke="#d94f2b" stroke-width="5" stroke-linejoin="round"/>
+      <!-- Scanning-mode indicator: a slim aviation-style bearing pointer
+           pointing at whichever zoo is currently selected. -->
+      <g id="bearingArrow">
+        <polygon points="150,22 160,92 140,92" fill="#d94f2b"/>
+        <rect x="145" y="92" width="10" height="130" fill="#d94f2b"/>
+        <polygon points="150,246 163,272 150,260 137,272" fill="none" stroke="#d94f2b" stroke-width="5" stroke-linejoin="round"/>
+      </g>
+      <!-- "Nearest Giraffe" mode indicator: a giraffe neck that swings to
+           point at the nearest zoo's true bearing. When you're lined up
+           with it, a full giraffe body fades in underneath (see
+           #giraffe-body, which is a separate, non-rotating overlay). -->
+      <g id="giraffeNeck" style="display:none;">
+        <path d="M140,150 C136,120 140,90 146,55 C148,45 152,45 154,55 C160,90 164,120 160,150 Z" fill="#a9712f" stroke="#2b1d0c" stroke-width="2"/>
+        <ellipse cx="150" cy="46" rx="14" ry="12" fill="#a9712f" stroke="#2b1d0c" stroke-width="2"/>
+        <circle cx="143" cy="32" r="4" fill="#a9712f" stroke="#2b1d0c" stroke-width="2"/>
+        <circle cx="157" cy="32" r="4" fill="#a9712f" stroke="#2b1d0c" stroke-width="2"/>
+        <circle cx="146" cy="78" r="6" fill="#8a5c14"/>
+        <circle cx="155" cy="104" r="7" fill="#8a5c14"/>
+        <circle cx="145" cy="130" r="6" fill="#8a5c14"/>
+      </g>
       <circle cx="150" cy="150" r="8" fill="#2b1d0c"/>
       <circle cx="150" cy="150" r="3.5" fill="#f2a621"/>
+    </svg>
+    <svg id="giraffe-body" viewBox="0 0 300 300">
+      <!-- Fixed (non-rotating) giraffe body - the "you are here" reference,
+           like the little airplane symbol on a real HSI. Only shown while
+           in Nearest Giraffe mode and well-aligned with the neck above. -->
+      <g id="giraffeBodyShape">
+        <ellipse cx="150" cy="186" rx="30" ry="20" fill="#a9712f" stroke="#2b1d0c" stroke-width="2"/>
+        <rect x="128" y="196" width="8" height="34" rx="3" fill="#a9712f" stroke="#2b1d0c" stroke-width="1.5"/>
+        <rect x="142" y="199" width="8" height="34" rx="3" fill="#a9712f" stroke="#2b1d0c" stroke-width="1.5"/>
+        <rect x="156" y="199" width="8" height="34" rx="3" fill="#a9712f" stroke="#2b1d0c" stroke-width="1.5"/>
+        <rect x="170" y="196" width="8" height="34" rx="3" fill="#a9712f" stroke="#2b1d0c" stroke-width="1.5"/>
+        <path d="M178,184 C188,188 190,200 184,208" stroke="#2b1d0c" stroke-width="3" fill="none"/>
+        <circle cx="160" cy="182" r="5" fill="#8a5c14"/>
+        <circle cx="140" cy="188" r="4" fill="#8a5c14"/>
+      </g>
     </svg>
   </div>
 
@@ -181,10 +224,8 @@
     <div id="zoo-meta"></div>
     <div id="overall-meta"></div>
     <div id="error-box"></div>
+    <button id="nearest-btn">Nearest Giraffe</button>
     <button id="permission-btn" class="hidden">Enable Compass</button>
-    <div id="debug-box" style="font-size:11px;color:#6b5a3c;margin-top:10px;line-height:1.5;text-align:left;"></div>
-    <div id="debug-box2" style="font-size:11px;color:#6b5a3c;margin-top:4px;line-height:1.5;text-align:left;"></div>
-    <div id="debug-box3" style="font-size:11px;color:#c0392b;margin-top:4px;line-height:1.5;text-align:left;"></div>
   </div>
 </div>
 

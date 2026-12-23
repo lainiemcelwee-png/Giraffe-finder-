@@ -99,13 +99,17 @@ const permBtn = document.getElementById("permission-btn");
 const ticksG = document.getElementById("ticks");
 const labelsG = document.getElementById("labels");
 const dialEl = document.getElementById("dial");
-const debugBox = document.getElementById("debug-box");
-const debugBox2 = document.getElementById("debug-box2");
-const debugBox3 = document.getElementById("debug-box3");
+const nearestBtn = document.getElementById("nearest-btn");
+const bearingArrowG = document.getElementById("bearingArrow");
+const giraffeNeckG = document.getElementById("giraffeNeck");
+const giraffeBodyShapeG = document.getElementById("giraffeBodyShape");
 
 /* ---------- Draw static compass ticks/labels ---------- */
 (function drawTicks() {
-  const cx = 150, cy = 150, rOuter = 142, rInnerMajor = 118, rInnerMinor = 128;
+  // The dial face is a smaller white disc (r=110) than the tick ring (out to
+  // r=138), so the ticks visibly run past its edge onto the giraffe-print
+  // background behind it, instead of stopping flush at the rim.
+  const cx = 150, cy = 150, rOuter = 138, rInnerMajor = 88, rInnerMinor = 102;
   let ticksHtml = "";
   for (let deg = 0; deg < 360; deg += 10) {
     const major = deg % 30 === 0;
@@ -128,11 +132,8 @@ const debugBox3 = document.getElementById("debug-box3");
     const txt = cardinals[deg] || String(deg / 10);
     const isCardinal = !!cardinals[deg];
     const rad = toRad(deg - 90);
-    const lx = cx + 98 * Math.cos(rad);
-    const ly = cy + 98 * Math.sin(rad) + (isCardinal ? 8 : 6);
-    // A small cream disc behind each number keeps it readable over the
-    // giraffe-print texture underneath.
-    labelHtml += `<circle cx="${lx.toFixed(1)}" cy="${(ly - 6).toFixed(1)}" r="${isCardinal ? 14 : 11}" fill="#f7efdd" opacity="0.9"/>`;
+    const lx = cx + 68 * Math.cos(rad);
+    const ly = cy + 68 * Math.sin(rad) + (isCardinal ? 8 : 6);
     labelHtml += `<text x="${lx.toFixed(1)}" y="${ly.toFixed(1)}" font-size="${isCardinal ? 22 : 17}">${txt}</text>`;
   }
   labelsG.innerHTML = labelHtml;
@@ -164,6 +165,29 @@ let haveDisplayRotation = false;
 
 let selected = null; // the currently-picked {site, distance, bearing}
 let rafId = null;
+
+// "Nearest Giraffe" mode: a toggle, off by default. Off, the compass scans
+// per-direction as you turn (one assigned site per 22.5-degree sector,
+// above). On, it ignores sectors entirely and always targets the single
+// overall-nearest site, with no sector jumps - just a direct, continuously
+// tracked bearing, shown as a giraffe neck that swings to point at it
+// instead of the scanning mode's arrow.
+let singleTargetMode = false;
+let nearestOverall = null; // recomputed whenever allSites updates
+const ALIGN_THRESHOLD_DEG = 6; // how close to dead-on before the full giraffe body appears
+
+nearestBtn.addEventListener("click", () => {
+  singleTargetMode = !singleTargetMode;
+  nearestBtn.classList.toggle("active", singleTargetMode);
+  bearingArrowG.style.display = singleTargetMode ? "none" : "";
+  giraffeNeckG.style.display = singleTargetMode ? "" : "none";
+  if (!singleTargetMode) giraffeBodyShapeG.classList.remove("aligned");
+  // Dropping back into scanning mode should re-settle into whichever sector
+  // actually matches the current heading, not wherever it was last.
+  currentSectorIdx = null;
+  pendingSectorIdx = null;
+  tweening = false;
+});
 
 function smoothedHeadingDeg() {
   return (toDeg(Math.atan2(smoothVY, smoothVX)) + 360) % 360;
@@ -229,7 +253,16 @@ function tick() {
 
   const heading = haveHeading ? smoothedHeadingDeg() : 0;
 
-  if (sectorSites.length) {
+  if (singleTargetMode) {
+    // Always the single overall-nearest site, tracked directly and
+    // continuously - no sectors, no tween, nothing to switch between.
+    if (nearestOverall) {
+      selected = nearestOverall;
+      targetRotation = angDiffSigned(selected.bearing, heading);
+    }
+    displayRotation = targetRotation;
+    haveDisplayRotation = true;
+  } else if (sectorSites.length) {
     const idealIdx = sectorIndexForHeading(heading);
     if (currentSectorIdx === null) {
       currentSectorIdx = idealIdx;
@@ -253,43 +286,34 @@ function tick() {
     const idx = currentSectorIdx;
     const candidate = sectorSites[idx];
     if (candidate && (!selected || candidate.site !== selected.site)) {
-      const prevName = selected ? selected.site.name : "none";
-      const prevBearing = selected ? selected.bearing.toFixed(1) : "n/a";
-      const prevDisplay = displayRotation.toFixed(1);
-      debugBox3.textContent =
-        `SWITCH @ ${(now / 1000).toFixed(1)}s: ${prevName} (bearing=${prevBearing}) -> ` +
-        `${candidate.site.name} (bearing=${candidate.bearing.toFixed(1)}) | ` +
-        `heading=${heading.toFixed(1)} sector ${currentSectorIdx} | ` +
-        `displayRotation before=${prevDisplay}`;
       tweenStartRotation = displayRotation;
       tweenStartTime = now;
       tweening = true;
       selected = candidate;
     }
     if (selected) targetRotation = selected.bearing - heading;
-    debugBox2.textContent =
-      `sector=${idx} (ideal=${idealIdx}) heading=${heading.toFixed(1)} ` +
-      `selectedBearing=${selected ? selected.bearing.toFixed(1) : "n/a"} ` +
-      `target=${targetRotation.toFixed(1)} display=${displayRotation.toFixed(1)}`;
-  }
 
-  if (!haveDisplayRotation) {
-    displayRotation = targetRotation;
-    haveDisplayRotation = true;
-  } else if (tweening) {
-    const elapsed = now - tweenStartTime;
-    const t = Math.min(1, elapsed / TWEEN_DURATION_MS);
-    const eased = 1 - Math.pow(1 - t, 3); // ease-out cubic
-    const delta = angDiffSigned(targetRotation, tweenStartRotation);
-    displayRotation = tweenStartRotation + delta * eased;
-    if (t >= 1) tweening = false;
-  } else {
-    // Same target as last frame: just follow the smoothed heading directly,
-    // no added lag.
-    displayRotation = targetRotation;
+    if (!haveDisplayRotation) {
+      displayRotation = targetRotation;
+      haveDisplayRotation = true;
+    } else if (tweening) {
+      const elapsed = now - tweenStartTime;
+      const t = Math.min(1, elapsed / TWEEN_DURATION_MS);
+      const eased = 1 - Math.pow(1 - t, 3); // ease-out cubic
+      const delta = angDiffSigned(targetRotation, tweenStartRotation);
+      displayRotation = tweenStartRotation + delta * eased;
+      if (t >= 1) tweening = false;
+    } else {
+      // Same target as last frame: just follow the smoothed heading directly,
+      // no added lag.
+      displayRotation = targetRotation;
+    }
   }
 
   needleEl.style.transform = `rotate(${displayRotation}deg)`;
+  if (singleTargetMode) {
+    giraffeBodyShapeG.classList.toggle("aligned", Math.abs(targetRotation) <= ALIGN_THRESHOLD_DEG);
+  }
   // The dial (N/E/S/W ring) rotates opposite the heading, continuously and
   // smoothly (no sector logic here) - like a real compass card, so "N"
   // always shows where true north actually is. The needle's rotation above
@@ -315,6 +339,7 @@ function startLocation() {
       statusEl.textContent = "Point your phone to scan for giraffes";
       allSites = computeAllSites(userLat, userLon);
       sectorSites = buildSectorSites(allSites);
+      nearestOverall = overallNearest(allSites);
     },
     (err) => {
       statusEl.textContent = "Location unavailable";
@@ -357,16 +382,6 @@ function handleOrientation(e) {
     heading = (360 - e.alpha) % 360;
     source = "relative-alpha";
   }
-
-  debugBox.textContent =
-    `type=${e.type} source=${source} abs=${e.absolute} ` +
-    `α=${e.alpha === null ? "null" : e.alpha.toFixed(1)} ` +
-    `β=${e.beta === null ? "null" : e.beta.toFixed(1)} ` +
-    `γ=${e.gamma === null ? "null" : e.gamma.toFixed(1)} ` +
-    `webkit=${typeof e.webkitCompassHeading === "number" ? e.webkitCompassHeading.toFixed(1) : "n/a"} ` +
-    `screenAngle=${(screen.orientation && screen.orientation.angle) ?? "n/a"} ` +
-    `counts=do:${eventCounts.deviceorientation || 0}/doa:${eventCounts.deviceorientationabsolute || 0} ` +
-    `heading=${heading === null ? "null" : heading.toFixed(1)}`;
 
   if (heading === null || Number.isNaN(heading)) return;
   if (isAbsolute) usingAbsoluteHeading = true;
