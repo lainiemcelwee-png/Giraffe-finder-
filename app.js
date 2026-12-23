@@ -130,6 +130,9 @@ const debugBox3 = document.getElementById("debug-box3");
     const rad = toRad(deg - 90);
     const lx = cx + 98 * Math.cos(rad);
     const ly = cy + 98 * Math.sin(rad) + (isCardinal ? 8 : 6);
+    // A small cream disc behind each number keeps it readable over the
+    // giraffe-print texture underneath.
+    labelHtml += `<circle cx="${lx.toFixed(1)}" cy="${(ly - 6).toFixed(1)}" r="${isCardinal ? 14 : 11}" fill="#f7efdd" opacity="0.9"/>`;
     labelHtml += `<text x="${lx.toFixed(1)}" y="${ly.toFixed(1)}" font-size="${isCardinal ? 22 : 17}">${txt}</text>`;
   }
   labelsG.innerHTML = labelHtml;

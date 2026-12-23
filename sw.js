@@ -1,4 +1,4 @@
-const CACHE = "giraffe-finder-v13";
+const CACHE = "giraffe-finder-v14";
 const ASSETS = [
   "./index.html",
   "./app.js",
