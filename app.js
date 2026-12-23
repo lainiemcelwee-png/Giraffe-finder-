@@ -91,6 +91,7 @@ function sectorIndexForHeading(heading) {
 /* ---------- DOM refs ---------- */
 const statusEl = document.getElementById("status");
 const nameEl = document.getElementById("zoo-name");
+const modeLabelEl = document.getElementById("mode-label");
 const metaEl = document.getElementById("zoo-meta");
 const needleEl = document.getElementById("needle");
 const overallMetaEl = document.getElementById("overall-meta");
@@ -105,10 +106,11 @@ const alignedOverlay = document.getElementById("aligned-overlay");
 
 /* ---------- Draw static compass ticks/labels ---------- */
 (function drawTicks() {
-  // The dial face is a smaller white disc (r=110) than the tick ring (out to
-  // r=138), so the ticks visibly run past its edge onto the giraffe-print
-  // background behind it, instead of stopping flush at the rim.
-  const cx = 150, cy = 150, rOuter = 122, rInnerMajor = 92, rInnerMinor = 104;
+  // The dial face is a smaller disc (r=134) than the tick ring (out to
+  // r=146, close to the viewBox edge so the dial fills its container with
+  // no dead margin), so the ticks visibly run past its edge onto the
+  // giraffe-print background behind it, instead of stopping flush at the rim.
+  const cx = 150, cy = 150, rOuter = 146, rInnerMajor = 113, rInnerMinor = 127;
   let ticksHtml = "";
   for (let deg = 0; deg < 360; deg += 10) {
     const major = deg % 30 === 0;
@@ -131,9 +133,9 @@ const alignedOverlay = document.getElementById("aligned-overlay");
     const txt = cardinals[deg] || String(deg / 10);
     const isCardinal = !!cardinals[deg];
     const rad = toRad(deg - 90);
-    const lx = cx + 68 * Math.cos(rad);
-    const ly = cy + 68 * Math.sin(rad) + (isCardinal ? 8 : 6);
-    labelHtml += `<text x="${lx.toFixed(1)}" y="${ly.toFixed(1)}" font-size="${isCardinal ? 22 : 17}">${txt}</text>`;
+    const lx = cx + 83 * Math.cos(rad);
+    const ly = cy + 83 * Math.sin(rad) + (isCardinal ? 9 : 7);
+    labelHtml += `<text x="${lx.toFixed(1)}" y="${ly.toFixed(1)}" font-size="${isCardinal ? 25 : 19}">${txt}</text>`;
   }
   labelsG.innerHTML = labelHtml;
 })();
@@ -176,6 +178,7 @@ let nearestOverall = null; // recomputed whenever allSites updates
 nearestBtn.addEventListener("click", () => {
   singleTargetMode = !singleTargetMode;
   nearestBtn.classList.toggle("active", singleTargetMode);
+  modeLabelEl.style.display = singleTargetMode ? "none" : "";
   // Dropping back into scanning mode should re-settle into whichever sector
   // actually matches the current heading, not wherever it was last.
   currentSectorIdx = null;

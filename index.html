@@ -110,6 +110,14 @@
     padding: 12px 16px 14px;
     background: var(--ink);
   }
+  #mode-label {
+    font-size: 11px;
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+    color: var(--amber-dim);
+    font-weight: 700;
+    margin: 0 0 6px;
+  }
   #zoo-name {
     font-size: 22px;
     font-weight: 700;
@@ -210,8 +218,8 @@
 
   <div id="compass-wrap">
     <svg id="rose" viewBox="0 0 300 300">
-      <circle cx="150" cy="150" r="110" fill="#f7efdd" stroke="#2b1d0c" stroke-width="6"/>
-      <circle cx="150" cy="150" r="92" fill="none" stroke="#2b1d0c" stroke-width="1.5"/>
+      <circle cx="150" cy="150" r="134" fill="#f7efdd" stroke="#2b1d0c" stroke-width="6"/>
+      <circle cx="150" cy="150" r="113" fill="none" stroke="#2b1d0c" stroke-width="1.5"/>
       <!-- dial: tick marks + heading numbers, rotated to always show true
            north correctly as you turn (like a real HSI compass card),
            instead of being painted on as a static background. Ticks run
@@ -232,12 +240,12 @@
            readout at center is what you line up against zero, the needle
            itself is just the visual "which way" indicator. -->
       <g id="bearingArrow">
-        <polygon points="150,58 159,100 141,100" fill="#d94f2b"/>
-        <rect x="146" y="100" width="8" height="90" fill="#d94f2b"/>
-        <polygon points="150,210 161,232 150,222 139,232" fill="none" stroke="#d94f2b" stroke-width="4" stroke-linejoin="round"/>
+        <polygon points="150,38 161,89 139,89" fill="#d94f2b"/>
+        <rect x="145" y="89" width="10" height="110" fill="#d94f2b"/>
+        <polygon points="150,223 163,250 150,238 137,250" fill="none" stroke="#d94f2b" stroke-width="4" stroke-linejoin="round"/>
       </g>
-      <circle cx="150" cy="150" r="8" fill="#2b1d0c"/>
-      <circle cx="150" cy="150" r="3.5" fill="#f2a621"/>
+      <circle cx="150" cy="150" r="10" fill="#2b1d0c"/>
+      <circle cx="150" cy="150" r="4.5" fill="#f2a621"/>
     </svg>
     <svg id="deviation-overlay" viewBox="0 0 300 300">
       <!-- How many degrees off the current bearing you are right now - the
@@ -245,11 +253,12 @@
            text too, since there's no course-deviation bar to read it from
            on foot. 0 means dead-on; positive means turn right, negative
            means turn left. -->
-      <text id="deviation-text" x="150" y="140" font-size="19" font-weight="700" text-anchor="middle" fill="#2b1d0c">0°</text>
+      <text id="deviation-text" x="150" y="138" font-size="23" font-weight="700" text-anchor="middle" fill="#2b1d0c">0°</text>
     </svg>
   </div>
 
   <div id="result" class="sign">
+    <div id="mode-label">Closest Giraffe In This Direction</div>
     <p id="zoo-name">Finding the nearest giraffes…</p>
     <div id="zoo-meta"></div>
     <div id="overall-meta"></div>
