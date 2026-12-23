@@ -177,14 +177,19 @@ function renderResult() {
   }
 }
 
-// Once settled into a sector, require the heading to move a few degrees
-// past its far edge AND a minimum amount of time to pass before switching
-// away - otherwise small hand tremor right at a boundary flips the
-// selection back and forth repeatedly (felt as "snapping").
+// Once settled into a sector, require the heading to move well past its far
+// edge AND stay there continuously for a short confirm period before
+// switching away. A flat "has it been N ms since the last switch" (the
+// earlier approach) still let a single noisy frame that barely crossed the
+// line commit instantly - which is exactly what happened in testing: about
+// 1 degree of hand tremor right at a boundary flipped the whole selection.
+// Requiring the SAME new sector to persist for a sustained stretch filters
+// that out, while still responding promptly to an actual turn.
 let currentSectorIdx = null;
-const SECTOR_HYSTERESIS_DEG = 4;
-const SECTOR_SWITCH_DEBOUNCE_MS = 500;
-let lastSectorSwitchTime = 0;
+let pendingSectorIdx = null;
+let pendingSince = 0;
+const SECTOR_HYSTERESIS_DEG = 9;   // dead zone past each sector's edge
+const SECTOR_CONFIRM_MS = 220;     // how long the new sector must persist to commit
 
 // When the selected site changes, the needle tweens to the new angle over
 // a fixed short duration instead of either jumping instantly or chasing it
@@ -219,15 +224,21 @@ function tick() {
     const idealIdx = sectorIndexForHeading(heading);
     if (currentSectorIdx === null) {
       currentSectorIdx = idealIdx;
-      lastSectorSwitchTime = now;
+      pendingSectorIdx = null;
+    } else if (idealIdx === currentSectorIdx) {
+      pendingSectorIdx = null; // back home, nothing pending
     } else {
       const currentCenter = currentSectorIdx * SECTOR_WIDTH;
       const diffFromCurrent = Math.abs(angDiffSigned(heading, currentCenter));
       const pastHysteresis = diffFromCurrent > SECTOR_WIDTH / 2 + SECTOR_HYSTERESIS_DEG;
-      const cooledDown = now - lastSectorSwitchTime > SECTOR_SWITCH_DEBOUNCE_MS;
-      if (pastHysteresis && cooledDown) {
+      if (!pastHysteresis) {
+        pendingSectorIdx = null; // within the dead zone, cancel anything pending
+      } else if (pendingSectorIdx !== idealIdx) {
+        pendingSectorIdx = idealIdx;
+        pendingSince = now;
+      } else if (now - pendingSince >= SECTOR_CONFIRM_MS) {
         currentSectorIdx = idealIdx;
-        lastSectorSwitchTime = now;
+        pendingSectorIdx = null;
       }
     }
     const idx = currentSectorIdx;
