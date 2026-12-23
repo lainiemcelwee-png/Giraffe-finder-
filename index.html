@@ -155,6 +155,47 @@
     margin-top: 10px;
     line-height: 1.4;
   }
+
+  /* Full-screen celebration when the needle lands dead on 0deg. */
+  #aligned-overlay {
+    position: fixed;
+    inset: 0;
+    background: #2faa4a;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    opacity: 0;
+    pointer-events: none;
+    transition: opacity 0.2s ease;
+    z-index: 50;
+  }
+  #aligned-overlay.visible {
+    opacity: 1;
+  }
+  #aligned-overlay .photo-frame {
+    position: relative;
+  }
+  #aligned-overlay img {
+    display: block;
+    max-width: 72vw;
+    max-height: 60vh;
+    width: auto;
+    height: auto;
+    border: 4px solid var(--ink);
+  }
+  #aligned-overlay .located-tag {
+    position: absolute;
+    right: -10px;
+    bottom: -42px;
+    background: var(--ink);
+    color: var(--cream);
+    border: 3px solid var(--cream);
+    box-shadow: 0 0 0 3px var(--ink);
+    padding: 6px 14px;
+    font-size: 15px;
+    font-weight: 700;
+    white-space: nowrap;
+  }
 </style>
 </head>
 <body>
@@ -212,6 +253,13 @@
     <div id="error-box"></div>
     <button id="nearest-btn">Nearest Giraffe</button>
     <button id="permission-btn" class="hidden">Enable Compass</button>
+  </div>
+</div>
+
+<div id="aligned-overlay">
+  <div class="photo-frame">
+    <img src="giraffe-located.jpg" alt="Giraffe" />
+    <div class="located-tag">Giraffe Located</div>
   </div>
 </div>
 

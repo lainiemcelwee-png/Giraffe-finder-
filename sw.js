@@ -1,11 +1,12 @@
-const CACHE = "giraffe-finder-v18";
+const CACHE = "giraffe-finder-v19";
 const ASSETS = [
   "./index.html",
   "./app.js",
   "./manifest.json",
   "./icon-192.png",
   "./icon-512.png",
-  "./giraffe-bg.jpg"
+  "./giraffe-bg.jpg",
+  "./giraffe-located.jpg"
 ];
 
 self.addEventListener("install", (event) => {

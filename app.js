@@ -101,6 +101,7 @@ const labelsG = document.getElementById("labels");
 const dialEl = document.getElementById("dial");
 const nearestBtn = document.getElementById("nearest-btn");
 const deviationText = document.getElementById("deviation-text");
+const alignedOverlay = document.getElementById("aligned-overlay");
 
 /* ---------- Draw static compass ticks/labels ---------- */
 (function drawTicks() {
@@ -312,6 +313,7 @@ function tick() {
   const devNorm = ((displayRotation % 360) + 540) % 360 - 180;
   const devRounded = Math.round(devNorm);
   deviationText.textContent = devRounded > 0 ? `+${devRounded}°` : `${devRounded}°`;
+  alignedOverlay.classList.toggle("visible", devRounded === 0);
   // The dial (N/E/S/W ring) rotates opposite the heading, continuously and
   // smoothly (no sector logic here) - like a real compass card, so "N"
   // always shows where true north actually is. The needle's rotation above
