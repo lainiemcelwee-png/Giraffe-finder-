@@ -98,6 +98,7 @@ const errorBox = document.getElementById("error-box");
 const permBtn = document.getElementById("permission-btn");
 const ticksG = document.getElementById("ticks");
 const labelsG = document.getElementById("labels");
+const dialEl = document.getElementById("dial");
 const debugBox = document.getElementById("debug-box");
 const debugBox2 = document.getElementById("debug-box2");
 const debugBox3 = document.getElementById("debug-box3");
@@ -281,6 +282,13 @@ function tick() {
   }
 
   needleEl.style.transform = `rotate(${displayRotation}deg)`;
+  // The dial (N/E/S/W ring) rotates opposite the heading, continuously and
+  // smoothly (no sector logic here) - like a real compass card, so "N"
+  // always shows where true north actually is. The needle's rotation above
+  // is relative to this dial, so together they show the target's true
+  // geographic bearing, not just a small "turn this way" nudge that happens
+  // to overlap the fixed N label.
+  if (haveHeading) dialEl.setAttribute("transform", `rotate(${-heading} 150 150)`);
   renderResult();
 }
 
