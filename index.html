@@ -146,13 +146,20 @@
         <g id="ticks" stroke="#2b1d0c"></g>
         <g id="labels" fill="#2b1d0c" font-family="-apple-system,Helvetica,sans-serif" font-weight="700" text-anchor="middle"></g>
       </g>
+      <!-- Fixed heading index ("lubber line"): stays put at the top while the
+           dial above rotates underneath it, showing your current heading -
+           exactly like the fixed index triangle on a real HSI/compass card. -->
+      <polygon points="150,10 138,34 162,34" fill="#d94f2b"/>
     </svg>
     <svg id="needle" viewBox="0 0 300 300">
-      <!-- dark half (points to target) -->
-      <polygon points="150,26 168,150 150,142 132,150" fill="#d94f2b"/>
-      <!-- light tail -->
-      <polygon points="150,274 168,150 150,158 132,150" fill="#8a5c14"/>
-      <circle cx="150" cy="150" r="9" fill="#2b1d0c"/>
+      <!-- Slim aviation-style bearing pointer (like an RMI/HSI needle):
+           a sharp arrowhead pointing at the target's true bearing on the
+           rotating dial, a thin shaft back to center, and an open diamond
+           tail - rather than a fat compass-dart shape. -->
+      <polygon points="150,22 160,92 140,92" fill="#d94f2b"/>
+      <rect x="145" y="92" width="10" height="130" fill="#d94f2b"/>
+      <polygon points="150,246 163,272 150,260 137,272" fill="none" stroke="#d94f2b" stroke-width="5" stroke-linejoin="round"/>
+      <circle cx="150" cy="150" r="8" fill="#2b1d0c"/>
       <circle cx="150" cy="150" r="3.5" fill="#f2a621"/>
     </svg>
   </div>

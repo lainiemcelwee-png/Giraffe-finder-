@@ -108,7 +108,7 @@ const debugBox3 = document.getElementById("debug-box3");
   const cx = 150, cy = 150, rOuter = 142, rInnerMajor = 118, rInnerMinor = 128;
   let ticksHtml = "";
   for (let deg = 0; deg < 360; deg += 10) {
-    const major = deg % 90 === 0;
+    const major = deg % 30 === 0;
     const rInner = major ? rInnerMajor : rInnerMinor;
     const rad = toRad(deg - 90);
     const x1 = cx + rOuter * Math.cos(rad);
@@ -119,13 +119,18 @@ const debugBox3 = document.getElementById("debug-box3");
   }
   ticksG.innerHTML = ticksHtml;
 
-  const labels = [["N", 0], ["E", 90], ["S", 180], ["W", 270]];
+  // HSI-style compass card: cardinals as letters, the rest as the heading's
+  // tens digit (e.g. 30deg -> "3", 120deg -> "12"), same as a real aircraft
+  // heading indicator.
+  const cardinals = { 0: "N", 90: "E", 180: "S", 270: "W" };
   let labelHtml = "";
-  for (const [txt, deg] of labels) {
+  for (let deg = 0; deg < 360; deg += 30) {
+    const txt = cardinals[deg] || String(deg / 10);
+    const isCardinal = !!cardinals[deg];
     const rad = toRad(deg - 90);
     const lx = cx + 98 * Math.cos(rad);
-    const ly = cy + 98 * Math.sin(rad) + 7;
-    labelHtml += `<text x="${lx.toFixed(1)}" y="${ly.toFixed(1)}" font-size="22">${txt}</text>`;
+    const ly = cy + 98 * Math.sin(rad) + (isCardinal ? 8 : 6);
+    labelHtml += `<text x="${lx.toFixed(1)}" y="${ly.toFixed(1)}" font-size="${isCardinal ? 22 : 17}">${txt}</text>`;
   }
   labelsG.innerHTML = labelHtml;
 })();
